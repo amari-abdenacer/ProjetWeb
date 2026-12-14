@@ -99,7 +99,7 @@
         document.getElementById('messagePropositions').innerHTML = data.length + " proposition(s) reçue(s)";
         table.innerHTML = "<tr><th>De</th><th>Bien proposé</th><th>Du</th><th>Au</th><th>Action</th></tr>";
         for (let p of data) {
-            table.innerHTML += "<tr><td>" + p.prenom + " " + p.nom + "</td><td>" + p.type + " à " + p.commune + " (" + p.pays + ")</td><td>" + p.dateDebut + "</td><td>" + p.dateFin + "</td><td><input type='button' value='Confirmer' onClick='confirmer(" + p.idEchange + ")'/></td></tr>";
+                        table.innerHTML += "<tr><td>" + p.prenom + " " + p.nom + "</td><td>" + p.type + " à " + p.commune + " (" + p.pays + ")</td><td>" + p.dateDebut + "</td><td>" + p.dateFin + "</td><td><input type='button' value='Confirmer' onClick='confirmer(" + p.idEchange + ")'/><input type='button' value='Refuser' onClick='refuser(" + p.idEchange + ")'/></td></tr>";
         }
     }
 
@@ -141,6 +141,17 @@
             + "</td><td>" + echange.dateFin + "</td><td>" + statut + "</td></tr>";
     }
     document.getElementById('listeMesEchanges').innerHTML = lignes
+}
+
+async function refuser(idEchange) {
+    const response = await fetch("http://localhost:8888/refuser", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + jeton },
+        body: JSON.stringify({ idEchange: idEchange })
+    });
+    const data = await response.json();
+    document.getElementById('message').innerHTML = data.message;
+    afficherProposition();    
 }
 
     </script>

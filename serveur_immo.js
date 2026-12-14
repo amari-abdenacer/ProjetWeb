@@ -303,4 +303,40 @@ app.get('/mesEchanges', function(request, response) {
             }
             response.json(mesEchanges);
      });        
-})
+});
+app.post('/refuser', function(request, response) {
+    const mail = verifierJeton(request, response);
+    if (!mail) return;
+    const idEchange = request.body.idEchange;
+    const sqlVerif = "SELECT echange.* FROM echange JOIN bien ON bien.idBien = echange.idBien2 "
+        + "WHERE echange.idEchange = ? AND bien.mailUtilisateur = ? AND echange.echangeConfirme = 'non'";
+    connection.query(sqlVerif, [idEchange, mail], function(error, resultat) {
+        if(error) {
+            console.error(error);
+            response.status(500).json({ message: "Error serveur" });
+            return;
+        } 
+        if (resultat.length === 0) {
+            response.status(400).json({ message: "Échange introuvable" });
+            return;
+        } 
+        const echange = resultat[0];
+        const sqlLiberer = "UPDATE disponibilite SET idBienEchange = -1 WHERE idBien = ? AND idBienEchange = ?";
+        connection.query(sqlLiberer, [echange.idBien1, echange.idBien2], function(error2) {
+            if (error2) {
+                console.error(error2);
+                response.status(500).json({ message: "Erreur serveur" });
+                return;
+            }   
+            const sqlSupprimer = "DELETE FROM echange WHERE idEchange = ?";
+            connection.query(sqlSupprimer, [idEchange], function(error3) {
+                if (error3) {
+                    console.error(error3);
+                     response.status(500).json({ message: "Erreur serveur" });
+                    return;
+                }
+                response.json({ message: "Échange refusé" });
+            });             
+        });
+    });    
+});
