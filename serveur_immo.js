@@ -248,3 +248,40 @@ app.get('/propositions', function(request, response) {
         response.json(propositions);
     });   
 });
+
+app.post('/confirmer', function(request, response) {
+    const mail = verifierJeton(request, response);
+    if (!mail) return;
+    const idEchange = request.body.idEchange;
+
+     const sqlVerif = "SELECT echange.* FROM echange JOIN bien ON bien.idBien = echange.idBien2 "
+        + "WHERE echange.idEchange = ? AND bien.mailUtilisateur = ? AND echange.echangeConfirme = 'non'";
+    connection.query(sqlVerif, [idEchange, mail], function(error, resultats) {
+        if (error) {
+            console.error(error);
+            response.status(500).json({ message: "Error serveur" });
+            return;
+        }  
+        if (resultats.length === 0) {
+            response.status(400).json({ message: "Cette proposition n'existe pas ou n'est pas pour vous" });
+            return;    
+        }
+        const echange = resultats[0];
+
+        connection.query("UPDATE echange SET echangeConfirme = 'oui' WHERE idEchange = ?",
+             [echange.idEchange], function(e) { if (e) console.error(e); });
+       
+        connection.query("UPDATE disponibilite SET echangeConfirme = 'oui' WHERE idBien = ? AND idBienEchange = ?",
+            [echange.idBien1, echange.idBien2], function(e) { if (e) console.error(e); });
+            
+        connection.query("UPDATE disponibilite SET idBienEchange = ?, echangeConfirme = 'oui' WHERE idBien  = ? AND idBienEchange = -1",
+                [echange.idBien1, echange.idBien2], function(error2) {
+                    if (error2) {
+                        console.error(error2);
+                        response.status(500).json({ messagae: "Error serveur" });
+                        return;
+                    }
+                    response.json({ messagae: "Echange confirme !"});
+         })
+   })    
+})
