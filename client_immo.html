@@ -32,7 +32,8 @@
         if (response.ok) {
             jeton = data.jeton;
             document.getElementById('message').innerHTML = "Bienvenue " + data.prenom + " !";
-            afficherPropositions();
+            afficherProposition();
+            afficherMesEchanges();
             document.getElementById('messageRecherche').innerHTML = "";
             document.getElementById('listeBiens').innerHTML = "";
         } else {
@@ -77,8 +78,9 @@
         if (response.ok) {
             document.getElementById('listeBiens').innerHTML = "";
         }
+        afficherMesEchanges()
     }    
-        async function afficherPropositions() {
+        async function afficherProposition() {
             const response  = await fetch("http://localhost:8888/propositions", {
             headers: { "Authorization": "Bearer " + jeton }
         });
@@ -99,11 +101,11 @@
         for (let p of data) {
             table.innerHTML += "<tr><td>" + p.prenom + " " + p.nom + "</td><td>" + p.type + " à " + p.commune + " (" + p.pays + ")</td><td>" + p.dateDebut + "</td><td>" + p.dateFin + "</td><td><input type='button' value='Confirmer' onClick='confirmer(" + p.idEchange + ")'/></td></tr>";
         }
-    }    
+    }
 
     async function confirmer(idEchange) {
         const response = await fetch("http://localhost:8888/confirmer", {
-            method: "POST",
+            method: "post",
             headers: { "Content-Type": "application/json", "Authorization": "Bearer " + jeton },
             body: JSON.stringify({ idEchange: idEchange })
         });
@@ -113,6 +115,34 @@
             document.getElementById('listePropositions').innerHTML = "";
         }
     }
+    async function afficherMesEchanges() {
+        const response = await  fetch("http://localhost:8888/mesEchanges", {
+            headers: { "Authorization": "Bearer " + jeton }
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            document.getElementById('messageMesEchanges').innerHTML = data.message;
+        return;      
+    }
+     if (data.length === 0) {
+        document.getElementById('messageMesEchanges').innerHTML = "Aucune proposition envoyée";
+        document.getElementById('listeMesEchanges').innerHTML = "";
+    return;
+    }
+    document.getElementById('messageMesEchanges').innerHTML = data.length + " proposition(s) envoyée(s)";
+    let lignes = "<tr><th>Bien</th><th>Pays</th><th>Commune</th><th>Propriétaire</th><th>Du</th><th>Au</th><th>Statut</th></tr>";
+    for (const echange of data) {
+        let statut = "En attente";
+        if (echange.echangeConfirme === 'oui') {
+            statut = "Acceptée";
+        }
+        lignes += "<tr><td>" + echange.type + "</td><td>" + echange.pays + "</td><td>" + echange.commune
+            + "</td><td>" + echange.prenom + " " + echange.nom + "</td><td>" + echange.dateDebut
+            + "</td><td>" + echange.dateFin + "</td><td>" + statut + "</td></tr>";
+    }
+    document.getElementById('listeMesEchanges').innerHTML = lignes
+}
+
     </script>
 </head>
 <body>
@@ -144,7 +174,11 @@
     <hr/>
     <h3>Propositions reçues</h3>
     <p id="messagePropositions"></p>
-    <table border="1" id="listePropositions"></table>    
+    <table border="1" id="listePropositions"></table>  
+    <hr/>
+    <h3>Mes propositions envoyées</h3>
+    <p id="messageMesEchanges"></p>
+    <table border="1" id="listeMesEchanges"></table> 
     </center>
 </body>
 </html>

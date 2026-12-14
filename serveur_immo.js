@@ -278,10 +278,29 @@ app.post('/confirmer', function(request, response) {
                 [echange.idBien1, echange.idBien2], function(error2) {
                     if (error2) {
                         console.error(error2);
-                        response.status(500).json({ messagae: "Error serveur" });
+                        response.status(500).json({ message: "Error serveur" });
                         return;
                     }
-                    response.json({ messagae: "Echange confirme !"});
-         })
+                    response.json({ message: "Échange confirmé !" });
+        })
    })    
+})
+app.get('/mesEchanges', function(request, response) {
+    const mail = verifierJeton(request, response);
+    if(!mail)return;
+    const sqlMesEchanges = "SELECT echange.idEchange, echange.dateDebut, echange.dateFin, echange.echangeConfirme, "
+        + "autreBien.type, autreBien.pays, autreBien.commune, utilisateur.prenom, utilisateur.nom "
+        + "FROM echange "
+        + "JOIN bien AS monBien ON monBien.idBien = echange.idBien1 "
+        + "JOIN bien AS autreBien ON autreBien.idBien = echange.idBien2 "
+        + "JOIN utilisateur ON utilisateur.mailUtilisateur = autreBien.mailUtilisateur "
+        + "WHERE monBien.mailUtilisateur = ?";
+    connection.query(sqlMesEchanges, [mail], function(error, mesEchanges) {
+            if(error) {
+                console.error(error);
+                response.status(500).json({ message: "Erreur serveur" });
+                return;
+            }
+            response.json(mesEchanges);
+     });        
 })
