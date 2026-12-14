@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Connexion MySQL (base IMMO / table biens)</title>
+    <script>
+        async function getBiens() {
+            console.log("Dans gerBiens()");
+            const pays = document.getElementById('pays').value;
+            const type = document.getElementById('type').value;
+            console.log("http://localhost:8888/biens/"+pays+"/"+type);
+            const response = await fetch("http://localhost:8888/biens/"+pays+"/"+type);
+            const data = await response.json();
+            console.dir(data);
+            let table = document.getElementById("listeBiens");
+            table.innerHTML = "<tr><th>Pays</th><th>Commune</th><th>Quartier</th><th>Type</th></tr>";
+            for (let bien of data) {
+                table.innerHTML += "<tr><td>"+bien.pays+"</td><td>"+bien.commune+"</td><td>"+bien.quartier+"</td><td>"+bien.type+"</td></tr>";
+            }
+
+        }
+    let jeton = null;
+    async function connexion() {
+        const mail = document.getElementById('mail').value;
+        const motDePasse = document.getElementById('motDePasse').value;
+        const response = await fetch("http://localhost:8888/connexion", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ mail: mail, motDePasse: motDePasse})
+        })
+        const data = await response.json();
+        if (response.ok) {
+            jeton = data.jeton;
+            document.getElementById('message').innerHTML = "Bienvenue " + data.prenom + " !";
+        } else {
+            document.getElementById('message').innerHTML = data.message;
+        }
+    }
+    async function rechercher() {
+        const criteres = {
+            pays: document.getElementById('pays').value,
+            nbJours: document.getElementById('nbJours').value,
+            type: document.getElementById('type').value,
+            commune: document.getElementById('commune').value,
+            quartier: document.getElementById('quartier').value 
+        };
+            const response = await fetch("http://localhost:8888/recherche", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + jeton },
+                body: JSON.stringify(criteres)
+        });
+        const data = await response.json();
+        let table = document.getElementById("listeBiens");
+        if (!response.ok) {
+            document.getElementById('messageRecherche').innerHTML = data.message;
+                table.innerHTML = "";
+                return;
+        }
+        document.getElementById('messageRecherche').innerHTML = data.length + " bien(s) trouvé(s)";
+        table.innerHTML = "<tr><th>Pays</th><th>Commune</th><th>Quartier</th><th>Type</th><th>Chambres</th><th>Jardin</th><th>Piscine</th><th>Jours en commun</th><th>Choisir</th></tr>";
+        for (let bien of data) {
+             table.innerHTML += "<tr><td>" + bien.pays + "</td><td>" + bien.commune + "</td><td>" + bien.quartier + "</td><td>" + bien.type + "</td><td>" + bien.nombreChambres + "</td><td>" + bien.jardin + "</td><td>" + bien.piscine + "</td><td>" + bien.joursEnCommun + "</td><td><input type='button' value='Choisir' onClick='choisir(" + bien.idBien + ")'/></td></tr>";
+        }
+    } 
+    
+    async function choisir(idBien) {
+        const response = await fetch("http://localhost:8888/selection", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + jeton },
+            body: JSON.stringify({ idBien: idBien })
+        });
+        const data = await response.json();
+        document.getElementById('messageRecherche').innerHTML = data.message;
+        if (response.ok) {
+            document.getElementById('listeBiens').innerHTML = "";
+        }
+    }
+    </script>
+</head>
+<body>
+    <center>
+    <h3>Connexion</h3> 
+    Mail : <input type="text" id="mail"/><br/>
+    Mot de passe : <input type="password" id="motDePasse"/><br/><br/>
+    <input type="button" value="CONNEXION" onClick="connexion()"/>
+    <p id="message"></p>
+    <hr/>
+  <h3>Recherche un échange</h3>
+  Pays : <select id = "pays">
+    <option>France</option>
+    <option>Espagne</option>
+    <option>Italie</option>
+  </select><br/>
+  Nombre minimal de jours : <input type="number" id="nbJours" min="1"/><br/>
+  Type : <select id="type">
+    <option value="">TOUS</option>
+    <option>appartement</option>
+    <option>maison</option>
+    </select><br/>
+    Commune : <input type="text" id="commune"/><br/>
+    Quartier : <input type="text" id="quartier"/><br/>
+    <input type="button" value="RECHERCHER" onClick="rechercher()"/>
+    <p id="messageRecherche"></p>
+    <table border="1" id="listeBiens">
+    </table>
+        </center>
+</body>
+</html
