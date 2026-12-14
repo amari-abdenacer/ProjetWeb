@@ -32,6 +32,9 @@
         if (response.ok) {
             jeton = data.jeton;
             document.getElementById('message').innerHTML = "Bienvenue " + data.prenom + " !";
+            afficherPropositions();
+            document.getElementById('messageRecherche').innerHTML = "";
+            document.getElementById('listeBiens').innerHTML = "";
         } else {
             document.getElementById('message').innerHTML = data.message;
         }
@@ -74,6 +77,41 @@
         if (response.ok) {
             document.getElementById('listeBiens').innerHTML = "";
         }
+    }    
+        async function afficherPropositions() {
+            const response  = await fetch("http://localhost:8888/propositions", {
+            headers: { "Authorization": "Bearer " + jeton }
+        });
+        const data = await response.json();
+        let table = document.getElementById("listePropositions");
+        if (!response.ok) {
+            document.getElementById('messagePropositions').innerHTML = data.message;
+            table.innerHTML = "";
+            return;
+        }
+        if (data.length === 0) {
+            document.getElementById('messagePropositions').innerHTML = "Aucune proposition reçue";
+            table.innerHTML = "";
+            return;
+        }
+        document.getElementById('messagePropositions').innerHTML = data.length + " proposition(s) reçue(s)";
+        table.innerHTML = "<tr><th>De</th><th>Bien proposé</th><th>Du</th><th>Au</th><th>Action</th></tr>";
+        for (let p of data) {
+            table.innerHTML += "<tr><td>" + p.prenom + " " + p.nom + "</td><td>" + p.type + " à " + p.commune + " (" + p.pays + ")</td><td>" + p.dateDebut + "</td><td>" + p.dateFin + "</td><td><input type='button' value='Confirmer' onClick='confirmer(" + p.idEchange + ")'/></td></tr>";
+        }
+    }    
+
+    async function confirmer(idEchange) {
+        const response = await fetch("http://localhost:8888/confirmer", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + jeton },
+            body: JSON.stringify({ idEchange: idEchange })
+        });
+        const data  = await response.json();
+        document.getElementById('messagePropositions').innerHTML = data.message;
+        if (response.ok) {
+            document.getElementById('listePropositions').innerHTML = "";
+        }
     }
     </script>
 </head>
@@ -103,6 +141,10 @@
     <p id="messageRecherche"></p>
     <table border="1" id="listeBiens">
     </table>
-        </center>
+    <hr/>
+    <h3>Propositions reçues</h3>
+    <p id="messagePropositions"></p>
+    <table border="1" id="listePropositions"></table>    
+    </center>
 </body>
-</html
+</html>
