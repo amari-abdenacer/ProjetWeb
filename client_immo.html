@@ -153,11 +153,33 @@ async function refuser(idEchange) {
     document.getElementById('message').innerHTML = data.message;
     afficherProposition();    
 }
+async function inscription() {
+    const response = await fetch("http://localhost:8888/inscription", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            mail: document.getElementById('insMail').value,
+            motDePasse: document.getElementById('insMotDePasse').value,
+            nom: document.getElementById('insNom').value,
+            prenom: document.getElementById('insPrenom').value
+        })
+    });
+    const data = await response.json();
+    document.getElementById('messageInscription').innerHTML = data.message;
+}
 
     </script>
 </head>
 <body>
     <center>
+    <h3>Inscription</h3>
+    Mail : <input type="text" id="insMail"/><br/>
+    Mot de passe : <input type="password" id="insMotDePasse"/><br/>
+    Nom : <input type="text" id="insNom"/><br/>
+    Prénom : <input type="text" id="insPrenom"/><br/>
+    <input type="button" value="INSCRIPTION" onClick="inscription()"/>
+    <p id="messageInscription"></p>
+    <hr/>   
     <h3>Connexion</h3> 
     Mail : <input type="text" id="mail"/><br/>
     Mot de passe : <input type="password" id="motDePasse"/><br/><br/>

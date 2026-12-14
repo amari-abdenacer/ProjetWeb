@@ -340,3 +340,29 @@ app.post('/refuser', function(request, response) {
         });
     });    
 });
+
+app.post('/inscription', function(request, response) {
+    const mail = request.body.mail;
+    const motDePasse = request.body.motDePasse;
+    const nom = request.body.nom;
+    const prenom = request.body.prenom;
+    if (!mail || !motDePasse || !nom || !prenom) {
+        response.status(400).json({ message: "Tous les champs sont obligatoires" });
+        return;
+    }
+    const motDePasseHache = crypto.createHash("sha256").update(motDePasse).digest("hex");
+    const sqlInscription = "INSERT INTO utilisateur (mailUtilisateur, password, nom, prenom) VALUES (?, ?, ?, ?)";
+    connection.query(sqlInscription, [mail, motDePasseHache, nom, prenom], function(error) {
+        if (error) {
+            if (error.code === "ER_DUP_ENTRY") {
+                response.status(400).json({ message: "Ce mail est déjà utilisé" });
+                return;
+            }
+            console.error(error);
+            response.status(500).json({ message: "Error serveur" });
+            return;
+        }
+        response.json({ message: "Compte créé, vous pouvez vous connecter" });
+
+    })
+})
